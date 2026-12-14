@@ -23,7 +23,7 @@
     <EmbeddedResource Include="assets\wrench.png" />
     <EmbeddedResource Include="assets\cog.svg" Condition="Exists('assets\cog.svg')" />
     <EmbeddedResource Include="assets\cancel.svg" Condition="Exists('assets\cancel.svg')" />
-    <EmbeddedResource Include="assets\fonts\OpenRunde-Medium.otf" Condition="Exists('assets\fonts\OpenRunde-Medium.otf')" />
+    <EmbeddedResource Include="assets\fonts\OpenRunde-Medium.ttf" Condition="Exists('assets\fonts\OpenRunde-Medium.ttf')" />
   </ItemGroup>
 
   <ItemGroup>

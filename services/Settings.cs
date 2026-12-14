@@ -12,6 +12,7 @@ public sealed class ConfigManager
 
     public string ConfigPath { get; }
     public AppConfig Config { get; private set; }
+    public IReadOnlyList<PresetItem> Presets { get; } = CreateDefaultPresets();
 
     public ConfigManager()
     {
@@ -46,7 +47,6 @@ public sealed class ConfigManager
             }
 
             loaded.Hotkey = string.IsNullOrWhiteSpace(loaded.Hotkey) ? "F8" : loaded.Hotkey.Trim();
-            loaded.Presets ??= [];
             return loaded;
         }
         catch
@@ -68,9 +68,11 @@ public sealed class ConfigManager
 
     private static AppConfig CreateDefaultConfig() => new()
     {
-        Hotkey = "F8",
-        Presets =
-        [
+        Hotkey = "F8"
+    };
+
+    private static List<PresetItem> CreateDefaultPresets() =>
+    [
             new PresetItem
             {
                 Label = "Autofarm",
@@ -149,5 +151,4 @@ public sealed class ConfigManager
                 ]
             }
         ]
-    };
 }

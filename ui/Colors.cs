@@ -11,7 +11,7 @@ internal static class Theme
 
     private static FontFamily? LoadOpenRunde()
     {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Wrench.assets.fonts.OpenRunde-Medium.otf");
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Wrench.assets.fonts.OpenRunde-Medium.ttf");
         if (stream is null)
         {
             return null;
