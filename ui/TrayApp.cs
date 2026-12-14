@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Reflection;
 using Wrench.Models;
+using Wrench.Native;
 using Wrench.Services;
 
 namespace Wrench.UI;
@@ -88,6 +89,7 @@ public sealed class TrayAppContext : ApplicationContext
                 _activePopup = null;
             }
             popup.Dispose();
+            TrimMemory();
         };
 
         _activePopup = popup;
@@ -160,6 +162,14 @@ public sealed class TrayAppContext : ApplicationContext
         fallbackG.DrawArc(glyphPen, 9, 3, 4, 4, 30, 240);
 
         return Icon.FromHandle(bmp.GetHicon());
+    }
+
+    private static void TrimMemory()
+    {
+        GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+        GC.WaitForPendingFinalizers();
+        using var proc = Process.GetCurrentProcess();
+        User32.SetProcessWorkingSetSize(proc.Handle, (IntPtr)(-1), (IntPtr)(-1));
     }
 
     protected override void Dispose(bool disposing)

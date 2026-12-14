@@ -654,33 +654,11 @@ public sealed class PopupMenuForm : Form
 
     private void DrawFooterIcons(Graphics g)
     {
-        DrawIconButton(g, _settingsIconRect, _hoveredFooterIcon == 0, (gr, rect, color) =>
-        {
-            var bmp = _hoveredFooterIcon == 0 ? CogIconHover : CogIconMuted;
-            if (bmp is not null)
-            {
-                gr.DrawImage(bmp, rect.X + (rect.Width - bmp.Width) / 2, rect.Y + (rect.Height - bmp.Height) / 2);
-            }
-            else
-            {
-                DrawCogIcon(gr, rect, color);
-            }
-        });
-        DrawIconButton(g, _exitIconRect, _hoveredFooterIcon == 1, (gr, rect, color) =>
-        {
-            var bmp = _hoveredFooterIcon == 1 ? CancelIconHover : CancelIconMuted;
-            if (bmp is not null)
-            {
-                gr.DrawImage(bmp, rect.X + (rect.Width - bmp.Width) / 2, rect.Y + (rect.Height - bmp.Height) / 2);
-            }
-            else
-            {
-                DrawCloseIcon(gr, rect, color);
-            }
-        });
+        DrawIconButton(g, _settingsIconRect, _hoveredFooterIcon == 0, _hoveredFooterIcon == 0 ? CogIconHover : CogIconMuted);
+        DrawIconButton(g, _exitIconRect, _hoveredFooterIcon == 1, _hoveredFooterIcon == 1 ? CancelIconHover : CancelIconMuted);
     }
 
-    private static void DrawIconButton(Graphics g, Rectangle rect, bool hovered, Action<Graphics, Rectangle, Color> drawGlyph)
+    private static void DrawIconButton(Graphics g, Rectangle rect, bool hovered, Bitmap? icon)
     {
         if (hovered)
         {
@@ -689,33 +667,10 @@ public sealed class PopupMenuForm : Form
             g.FillPath(hoverBrush, hoverPath);
         }
 
-        drawGlyph(g, rect, hovered ? Theme.TextPrimary : Theme.TextMuted);
-    }
-
-    private static void DrawCogIcon(Graphics g, Rectangle rect, Color color)
-    {
-        float cx = rect.X + rect.Width / 2f;
-        float cy = rect.Y + rect.Height / 2f;
-        using var pen = new Pen(color, 1.5f);
-        g.DrawEllipse(pen, cx - 3f, cy - 3f, 6f, 6f);
-        for (int i = 0; i < 8; i++)
+        if (icon is not null)
         {
-            double angle = i * Math.PI / 4.0;
-            float x1 = cx + (float)(Math.Cos(angle) * 4.5);
-            float y1 = cy + (float)(Math.Sin(angle) * 4.5);
-            float x2 = cx + (float)(Math.Cos(angle) * 6.5);
-            float y2 = cy + (float)(Math.Sin(angle) * 6.5);
-            g.DrawLine(pen, x1, y1, x2, y2);
+            g.DrawImage(icon, rect.X + (rect.Width - icon.Width) / 2, rect.Y + (rect.Height - icon.Height) / 2);
         }
-    }
-
-    private static void DrawCloseIcon(Graphics g, Rectangle rect, Color color)
-    {
-        float cx = rect.X + rect.Width / 2f;
-        float cy = rect.Y + rect.Height / 2f;
-        using var pen = new Pen(color, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        g.DrawLine(pen, cx - 4f, cy - 4f, cx + 4f, cy + 4f);
-        g.DrawLine(pen, cx + 4f, cy - 4f, cx - 4f, cy + 4f);
     }
 
     protected override void Dispose(bool disposing)
