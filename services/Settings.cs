@@ -84,7 +84,7 @@ public sealed class ConfigManager
             },
             new PresetItem
             {
-                Label = "Spam Bot",
+                Label = "Spam",
                 Texts =
                 [
                     "Chat spam bot",
@@ -106,7 +106,7 @@ public sealed class ConfigManager
             },
             new PresetItem
             {
-                Label = "Scam / Phishing",
+                Label = "Scam",
                 Texts =
                 [
                     "Trade scamming players",

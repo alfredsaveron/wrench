@@ -106,7 +106,10 @@ public sealed class TrayAppContext : ApplicationContext
     private void ExitApp()
     {
         _notifyIcon.Visible = false;
-        ExitThread();
+        _notifyIcon.Dispose();
+        _hotkeyManager.Dispose();
+        Application.Exit();
+        Environment.Exit(0);
     }
 
     private static Icon CreateTrayIcon()
