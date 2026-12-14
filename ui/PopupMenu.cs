@@ -656,6 +656,40 @@ public sealed class PopupMenuForm : Form
     {
         DrawIconButton(g, _settingsIconRect, _hoveredFooterIcon == 0, _hoveredFooterIcon == 0 ? CogIconHover : CogIconMuted);
         DrawIconButton(g, _exitIconRect, _hoveredFooterIcon == 1, _hoveredFooterIcon == 1 ? CancelIconHover : CancelIconMuted);
+
+        if (_hoveredFooterIcon == 0)
+        {
+            DrawTooltip(g, _settingsIconRect, "Settings");
+        }
+        else if (_hoveredFooterIcon == 1)
+        {
+            DrawTooltip(g, _exitIconRect, "Exit");
+        }
+    }
+
+    private void DrawTooltip(Graphics g, Rectangle anchorRect, string text)
+    {
+        var textSize = g.MeasureString(text, _footerFont, 200, StringFormat.GenericTypographic);
+        int w = (int)Math.Ceiling(textSize.Width) + 14;
+        int h = (int)Math.Ceiling(textSize.Height) + 8;
+
+        int x = Math.Clamp(anchorRect.X + (anchorRect.Width - w) / 2, 6, Width - w - 6);
+        int y = anchorRect.Top - h - 12;
+
+        var tipRect = new Rectangle(x, y, w, h);
+        using var bgBrush = new SolidBrush(Theme.BadgeBackground);
+        using var borderPen = new Pen(Theme.Border, 1);
+        using var path = CreateRoundedPath(tipRect, 6);
+        g.FillPath(bgBrush, path);
+        g.DrawPath(borderPen, path);
+
+        using var textBrush = new SolidBrush(Theme.TextPrimary);
+        using var sf = new StringFormat(StringFormat.GenericTypographic)
+        {
+            Alignment = StringAlignment.Center,
+            LineAlignment = StringAlignment.Center
+        };
+        g.DrawString(text, _footerFont, textBrush, tipRect, sf);
     }
 
     private static void DrawIconButton(Graphics g, Rectangle rect, bool hovered, Bitmap? icon)

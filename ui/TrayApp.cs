@@ -12,7 +12,6 @@ public sealed class TrayAppContext : ApplicationContext
     private readonly ConfigManager _configManager;
     private readonly HotkeyManager _hotkeyManager;
     private readonly NotifyIcon _notifyIcon;
-    private readonly ContextMenuStrip _trayMenu;
     private readonly Icon _trayIcon;
 
     private PopupMenuForm? _activePopup;
@@ -26,45 +25,15 @@ public sealed class TrayAppContext : ApplicationContext
         _hotkeyManager.Register(_configManager.Config.Hotkey);
 
         _trayIcon = CreateTrayIcon();
-        _trayMenu = BuildTrayMenu();
 
         _notifyIcon = new NotifyIcon
         {
             Icon = _trayIcon,
             Text = "Wrench",
-            ContextMenuStrip = _trayMenu,
             Visible = true
         };
 
-        _notifyIcon.MouseClick += (_, e) =>
-        {
-            if (e.Button == MouseButtons.Left)
-            {
-                ShowPopupMenu();
-            }
-        };
-    }
-
-    private ContextMenuStrip BuildTrayMenu()
-    {
-        var menu = new ContextMenuStrip
-        {
-            Renderer = new DarkMenuRenderer(),
-            ShowImageMargin = false,
-            BackColor = Theme.Background,
-            ForeColor = Theme.TextPrimary,
-            Font = Theme.CreateFont(9f)
-        };
-
-        menu.Items.AddRange([
-            new ToolStripMenuItem("Open Menu", null, (_, _) => ShowPopupMenu()),
-            new ToolStripMenuItem("Open config.json", null, (_, _) => OpenConfigFile()),
-            new ToolStripMenuItem("Reload Config", null, (_, _) => ReloadConfig()),
-            new ToolStripSeparator(),
-            new ToolStripMenuItem("Exit", null, (_, _) => ExitApp())
-        ]);
-
-        return menu;
+        _notifyIcon.MouseClick += (_, _) => ShowPopupMenu();
     }
 
     private void ShowPopupMenu()
@@ -98,13 +67,12 @@ public sealed class TrayAppContext : ApplicationContext
 
     private async void OnPresetSelected(PresetItem preset)
     {
-        var config = _configManager.Config;
-        if (!InputSimulator.MatchesTargetProcess(_lastForegroundHwnd, config.OnlyTargetProcess))
+        if (!InputSimulator.MatchesTargetProcess(_lastForegroundHwnd, "Growtopia"))
         {
             return;
         }
 
-        await InputSimulator.TypeTextAsync(_lastForegroundHwnd, preset.GetRandomText(), config.TypingDelayMs);
+        await InputSimulator.TypeTextAsync(_lastForegroundHwnd, preset.GetRandomText(), 35);
     }
 
     private void OpenConfigFile()
@@ -119,6 +87,13 @@ public sealed class TrayAppContext : ApplicationContext
         }
         catch
         {
+            try
+            {
+                Process.Start("notepad.exe", _configManager.ConfigPath);
+            }
+            catch
+            {
+            }
         }
     }
 
@@ -179,7 +154,6 @@ public sealed class TrayAppContext : ApplicationContext
             _activePopup?.Dispose();
             _hotkeyManager.Dispose();
             _notifyIcon.Dispose();
-            _trayMenu.Dispose();
             _trayIcon.Dispose();
         }
         base.Dispose(disposing);

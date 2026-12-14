@@ -45,9 +45,7 @@ public sealed class ConfigManager
                 return fallback;
             }
 
-            loaded.TypingDelayMs = Math.Clamp(loaded.TypingDelayMs, 0, 500);
             loaded.Hotkey = string.IsNullOrWhiteSpace(loaded.Hotkey) ? "F8" : loaded.Hotkey.Trim();
-            loaded.OnlyTargetProcess ??= string.Empty;
             loaded.Presets ??= [];
             return loaded;
         }
@@ -71,8 +69,6 @@ public sealed class ConfigManager
     private static AppConfig CreateDefaultConfig() => new()
     {
         Hotkey = "F8",
-        TypingDelayMs = 35,
-        OnlyTargetProcess = string.Empty,
         Presets =
         [
             new PresetItem
@@ -135,10 +131,10 @@ public sealed class ConfigManager
                 Label = "Real Money Trading",
                 Texts =
                 [
-                    "Real money trading (RMT)",
-                    "Selling items for cash",
+                    "Selling items for real cash",
+                    "Buying/selling for real money",
                     "Illegal RMT advertisement",
-                    "Buying/selling for real money"
+                    "Real money trading (RMT)"
                 ]
             },
             new PresetItem
