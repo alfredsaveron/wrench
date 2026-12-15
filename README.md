@@ -27,8 +27,6 @@ A lightweight Growtopia tool for faster bot reporting.
 
 <br clear="right" />
 
-<img src="assets/demo.gif" alt="Demo" width="100%" />
-
 > [!NOTE]
 > **Wrench** doesn't ask for admin permissions, doesn't require any special settings, and doesn't have any kind of ads.
 
