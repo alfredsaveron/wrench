@@ -5,7 +5,7 @@
 A lightweight Growtopia tool for faster bot reporting.
 
 > [!WARNING]
-> Using third-party software alongside Growtopia may violate **Ubisoft's Terms of Service** and **Growtopia's game rules**. You are solely responsible for how you use this tool, so use it at your own risk.
+> Using third-party software alongside Growtopia may violate **Ubisoft's Terms of Service** and **Growtopia's game rules**. Use it at your own risk.
 
 > [!IMPORTANT]
 > **Wrench** was built with one simple goal: helping Game Moderators out by making bot reports faster. It runs 100% offline, only types locked report reasons via standard Windows input **only when Growtopia is focused**, and never ever touches game memory, auto-clicks, or submits anything on its own.
