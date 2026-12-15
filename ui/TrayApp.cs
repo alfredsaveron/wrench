@@ -48,7 +48,6 @@ public sealed class TrayAppContext : ApplicationContext
 
         var popup = new PopupMenuForm(_configManager.Presets);
         popup.PresetSelected += OnPresetSelected;
-        popup.PresetEdited += () => _configManager.Save();
         popup.OpenConfigRequested += OpenConfigFile;
         popup.ExitRequested += ExitApp;
         popup.FormClosed += (_, _) =>

@@ -7,10 +7,6 @@ namespace Wrench.UI;
 
 public sealed class PopupMenuForm : Form
 {
-    private const int SwipeActionWidth = 56;
-    private const int SwipeThreshold = 6;
-    private const int SnapThreshold = 28;
-
     private readonly List<PresetItem> _presets;
     private readonly List<MenuRow> _rows = [];
     private readonly Font _labelFont = Theme.CreateFont(9.5f);
@@ -18,22 +14,11 @@ public sealed class PopupMenuForm : Form
     private readonly Font _footerFont = Theme.CreateFont(8.5f);
 
     private int _hoveredIndex = -1;
-    private int _swipedRowIndex = -1;
-    private int _dragRowIndex = -1;
-    private Point _dragStart;
-    private int _dragOffsetX;
-    private bool _isDragging;
-
-    private Panel? _editPanel;
-    private PresetItem? _editingPreset;
-    private TextBox? _labelBox;
-    private TextBox? _textsBox;
     private Rectangle _settingsIconRect;
     private Rectangle _exitIconRect;
     private int _hoveredFooterIcon = -1;
 
     public event Action<PresetItem>? PresetSelected;
-    public event Action? PresetEdited;
     public event Action? OpenConfigRequested;
     public event Action? ExitRequested;
 
@@ -126,141 +111,6 @@ public sealed class PopupMenuForm : Form
         );
     }
 
-    private void EnterEditMode(PresetItem preset)
-    {
-        _editingPreset = preset;
-        _swipedRowIndex = -1;
-        _dragOffsetX = 0;
-
-        _editPanel?.Dispose();
-        _editPanel = new Panel
-        {
-            BackColor = Theme.Background,
-            Location = new Point(1, 1),
-            Size = new Size(Theme.PopupWidth - 2, 226)
-        };
-
-        var title = new Label
-        {
-            Text = "Edit Preset",
-            ForeColor = Theme.TextPrimary,
-            Font = Theme.CreateFont(9.5f, FontStyle.Bold),
-            Location = new Point(12, 10),
-            AutoSize = true
-        };
-
-        var labelCaption = new Label
-        {
-            Text = "Label",
-            ForeColor = Theme.TextMuted,
-            Font = _footerFont,
-            Location = new Point(12, 34),
-            AutoSize = true
-        };
-
-        _labelBox = new TextBox
-        {
-            Text = preset.Label,
-            BackColor = Theme.BadgeBackground,
-            ForeColor = Theme.TextPrimary,
-            BorderStyle = BorderStyle.FixedSingle,
-            Font = _labelFont,
-            Location = new Point(12, 52),
-            Width = Theme.PopupWidth - 26
-        };
-
-        var textsCaption = new Label
-        {
-            Text = "Texts (one per line)",
-            ForeColor = Theme.TextMuted,
-            Font = _footerFont,
-            Location = new Point(12, 82),
-            AutoSize = true
-        };
-
-        var lines = preset.Texts.Count > 0 ? preset.Texts : (string.IsNullOrEmpty(preset.Text) ? [] : [preset.Text]);
-        _textsBox = new TextBox
-        {
-            Text = string.Join(Environment.NewLine, lines),
-            BackColor = Theme.BadgeBackground,
-            ForeColor = Theme.TextPrimary,
-            BorderStyle = BorderStyle.FixedSingle,
-            Font = _footerFont,
-            Multiline = true,
-            ScrollBars = ScrollBars.Vertical,
-            Location = new Point(12, 100),
-            Size = new Size(Theme.PopupWidth - 26, 80)
-        };
-
-        var saveBtn = new Button
-        {
-            Text = "Save",
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Theme.Hover,
-            ForeColor = Theme.TextPrimary,
-            Font = _footerFont,
-            Location = new Point(12, 190),
-            Size = new Size(112, 26),
-            Cursor = Cursors.Hand
-        };
-        saveBtn.FlatAppearance.BorderColor = Theme.Border;
-        saveBtn.Click += (_, _) => SaveEdit();
-
-        var cancelBtn = new Button
-        {
-            Text = "Cancel",
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Theme.Background,
-            ForeColor = Theme.TextMuted,
-            Font = _footerFont,
-            Location = new Point(132, 190),
-            Size = new Size(118, 26),
-            Cursor = Cursors.Hand
-        };
-        cancelBtn.FlatAppearance.BorderColor = Theme.Border;
-        cancelBtn.Click += (_, _) => ExitEditMode();
-
-        _editPanel.Controls.AddRange([title, labelCaption, _labelBox, textsCaption, _textsBox, saveBtn, cancelBtn]);
-        Controls.Add(_editPanel);
-        ApplySize(Theme.PopupWidth, 228);
-        _labelBox.Focus();
-    }
-
-    private void SaveEdit()
-    {
-        if (_editingPreset is null || _labelBox is null || _textsBox is null)
-        {
-            return;
-        }
-
-        string newLabel = _labelBox.Text.Trim();
-        if (!string.IsNullOrEmpty(newLabel))
-        {
-            _editingPreset.Label = newLabel;
-        }
-
-        _editingPreset.Texts = _textsBox.Text
-            .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(s => !string.IsNullOrWhiteSpace(s))
-            .ToList();
-
-        PresetEdited?.Invoke();
-        ExitEditMode();
-    }
-
-    private void ExitEditMode()
-    {
-        _editingPreset = null;
-        if (_editPanel is not null)
-        {
-            Controls.Remove(_editPanel);
-            _editPanel.Dispose();
-            _editPanel = null;
-        }
-        BuildLayout();
-        Invalidate();
-    }
-
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
@@ -279,16 +129,6 @@ public sealed class PopupMenuForm : Form
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (_editingPreset is not null)
-        {
-            if (e.KeyCode == Keys.Escape)
-            {
-                e.SuppressKeyPress = true;
-                ExitEditMode();
-            }
-            return;
-        }
-
         if (e.KeyCode == Keys.Escape)
         {
             e.SuppressKeyPress = true;
@@ -317,53 +157,9 @@ public sealed class PopupMenuForm : Form
         _ => -1
     };
 
-    protected override void OnMouseDown(MouseEventArgs e)
-    {
-        base.OnMouseDown(e);
-        if (e.Button != MouseButtons.Left || _editingPreset is not null)
-        {
-            return;
-        }
-
-        int hit = HitTest(e.Location);
-        if (hit >= 0 && _rows[hit].Preset is not null)
-        {
-            _dragRowIndex = hit;
-            _dragStart = e.Location;
-            _isDragging = false;
-            _dragOffsetX = _swipedRowIndex == hit ? SwipeActionWidth : 0;
-        }
-        else
-        {
-            _dragRowIndex = -1;
-        }
-    }
-
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (_editingPreset is not null)
-        {
-            return;
-        }
-
-        if (e.Button == MouseButtons.Left && _dragRowIndex >= 0)
-        {
-            int dx = e.X - _dragStart.X;
-            if (Math.Abs(dx) > SwipeThreshold)
-            {
-                _isDragging = true;
-            }
-
-            if (_isDragging)
-            {
-                int baseOffset = _swipedRowIndex == _dragRowIndex ? SwipeActionWidth : 0;
-                _dragOffsetX = Math.Clamp(baseOffset + dx, 0, SwipeActionWidth);
-                Invalidate();
-                return;
-            }
-        }
-
         int footerHit = _settingsIconRect.Contains(e.Location) ? 0 : (_exitIconRect.Contains(e.Location) ? 1 : -1);
         int hit = footerHit >= 0 ? -1 : HitTest(e.Location);
         if (hit == _hoveredIndex && footerHit == _hoveredFooterIcon)
@@ -377,25 +173,14 @@ public sealed class PopupMenuForm : Form
         Invalidate();
     }
 
-    protected override void OnMouseUp(MouseEventArgs e)
+    protected override void OnMouseClick(MouseEventArgs e)
     {
-        base.OnMouseUp(e);
-        if (e.Button != MouseButtons.Left || _editingPreset is not null)
+        base.OnMouseClick(e);
+        if (e.Button != MouseButtons.Left)
         {
             return;
         }
 
-        if (_isDragging && _dragRowIndex >= 0)
-        {
-            _swipedRowIndex = _dragOffsetX >= SnapThreshold ? _dragRowIndex : -1;
-            _dragOffsetX = 0;
-            _dragRowIndex = -1;
-            _isDragging = false;
-            Invalidate();
-            return;
-        }
-
-        _dragRowIndex = -1;
         if (_settingsIconRect.Contains(e.Location))
         {
             Close();
@@ -419,19 +204,6 @@ public sealed class PopupMenuForm : Form
         var row = _rows[hit];
         if (row.Preset is not null)
         {
-            if (_swipedRowIndex == hit && e.X <= row.Bounds.Left + SwipeActionWidth)
-            {
-                EnterEditMode(row.Preset);
-                return;
-            }
-
-            if (_swipedRowIndex != -1)
-            {
-                _swipedRowIndex = -1;
-                Invalidate();
-                return;
-            }
-
             var selected = row.Preset;
             Close();
             PresetSelected?.Invoke(selected);
@@ -473,32 +245,19 @@ public sealed class PopupMenuForm : Form
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
-        if (_editingPreset is null)
+        for (int i = 0; i < _rows.Count; i++)
         {
-            for (int i = 0; i < _rows.Count; i++)
-            {
-                int offset = 0;
-                if (_isDragging && _dragRowIndex == i)
-                {
-                    offset = _dragOffsetX;
-                }
-                else if (_swipedRowIndex == i)
-                {
-                    offset = SwipeActionWidth;
-                }
-
-                DrawRow(g, _rows[i], i == _hoveredIndex, offset);
-            }
-
-            DrawFooterIcons(g);
+            DrawRow(g, _rows[i], i == _hoveredIndex);
         }
+
+        DrawFooterIcons(g);
 
         using var borderPen = new Pen(Theme.Border, 1);
         using var borderPath = CreateRoundedPath(new Rectangle(0, 0, Width - 1, Height - 1), Theme.CornerRadius);
         g.DrawPath(borderPen, borderPath);
     }
 
-    private void DrawRow(Graphics g, MenuRow row, bool isHovered, int offsetX)
+    private void DrawRow(Graphics g, MenuRow row, bool isHovered)
     {
         if (row.IsSeparator)
         {
@@ -508,36 +267,20 @@ public sealed class PopupMenuForm : Form
             return;
         }
 
-        if (offsetX > 0 && row.Preset is not null)
-        {
-            var actionRect = new Rectangle(row.Bounds.Left, row.Bounds.Top, offsetX, row.Bounds.Height);
-            using var actionBrush = new SolidBrush(Theme.BadgeBackground);
-            g.FillRectangle(actionBrush, actionRect);
-
-            if (offsetX >= 36)
-            {
-                using var textBrush = new SolidBrush(Theme.TextPrimary);
-                using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                g.DrawString("Edit", _footerFont, textBrush, actionRect, sf);
-            }
-        }
-
-        var shiftedBounds = new Rectangle(row.Bounds.X + offsetX, row.Bounds.Y, row.Bounds.Width - offsetX, row.Bounds.Height);
-
-        if (isHovered && row.IsInteractive && offsetX == 0)
+        if (isHovered && row.IsInteractive)
         {
             using var hoverBrush = new SolidBrush(Theme.Hover);
-            using var hoverPath = CreateRoundedPath(shiftedBounds, 8);
+            using var hoverPath = CreateRoundedPath(row.Bounds, 8);
             g.FillPath(hoverBrush, hoverPath);
         }
 
         if (row.KeyNumber.HasValue)
         {
-            DrawPresetRow(g, row, shiftedBounds);
+            DrawPresetRow(g, row, row.Bounds);
         }
         else
         {
-            DrawFooterRow(g, row, shiftedBounds);
+            DrawFooterRow(g, row, row.Bounds);
         }
     }
 
@@ -711,7 +454,6 @@ public sealed class PopupMenuForm : Form
     {
         if (disposing)
         {
-            _editPanel?.Dispose();
             _labelFont.Dispose();
             _badgeFont.Dispose();
             _footerFont.Dispose();
