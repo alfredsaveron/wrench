@@ -78,10 +78,12 @@ public sealed class ConfigManager
                 Label = "Autofarm",
                 Texts =
                 [
-                    "Autofarming with bot",
-                    "Using autofarm macro",
-                    "Automated farming bot",
-                    "Botting and autofarming"
+                    "Using an automated farming bot",
+                    "Autofarming with a macro tool",
+                    "Running an autofarm script",
+                    "Automated block farming bot",
+                    "Botting and breaking blocks",
+                    "AFK autofarming with a bot"
                 ]
             },
             new PresetItem
@@ -89,10 +91,12 @@ public sealed class ConfigManager
                 Label = "Spam",
                 Texts =
                 [
-                    "Chat spam bot",
-                    "Flooding chat with bot",
-                    "Automated spam bot",
-                    "Spamming world chat"
+                    "Flooding chat with a spam bot",
+                    "Using an automated chat bot",
+                    "Repeatedly spamming world chat",
+                    "Running a chat spam script",
+                    "Spamming links in world chat",
+                    "Nonstop automated chat spam"
                 ]
             },
             new PresetItem
@@ -100,10 +104,12 @@ public sealed class ConfigManager
                 Label = "Casino",
                 Texts =
                 [
-                    "Illegal casino hosting",
-                    "Running casino game",
-                    "Hosting gambling world",
-                    "Illegal casino world"
+                    "Hosting an illegal casino game",
+                    "Running a gambling world",
+                    "Operating an illegal casino",
+                    "Hosting illegal betting games",
+                    "Running a csn world",
+                    "Illegal casino with WL bets"
                 ]
             },
             new PresetItem
@@ -111,10 +117,12 @@ public sealed class ConfigManager
                 Label = "Scam",
                 Texts =
                 [
-                    "Trade scamming players",
-                    "Phishing account info",
-                    "Fake link / phishing",
-                    "Scamming in trade"
+                    "Attempting to scam in trade",
+                    "Sharing fake phishing links",
+                    "Trying to steal account info",
+                    "Scamming players in this world",
+                    "Trade scam",
+                    "Fake middleman trade scam"
                 ]
             },
             new PresetItem
@@ -122,10 +130,12 @@ public sealed class ConfigManager
                 Label = "Hacking",
                 Texts =
                 [
-                    "Using third-party cheat",
-                    "Speed / fly hacking",
-                    "Exploiting game client",
-                    "Using hack tool"
+                    "Using a hack tool",
+                    "Using speed or fly hacks",
+                    "Exploiting with a cheat client",
+                    "Cheating with modified client",
+                    "Noclipping through world",
+                    "Using 3rd party hack"
                 ]
             },
             new PresetItem
@@ -133,10 +143,12 @@ public sealed class ConfigManager
                 Label = "Real Money Trading",
                 Texts =
                 [
-                    "Selling items for real cash",
-                    "Buying/selling for real money",
-                    "Illegal RMT advertisement",
-                    "Real money trading (RMT)"
+                    "Selling in-game items for cash",
+                    "Advertising real money trades",
+                    "Buying or selling for real money",
+                    "Illegal real money trading",
+                    "Selling DLs for cash",
+                    "Buying DLs with real money"
                 ]
             },
             new PresetItem
@@ -144,10 +156,12 @@ public sealed class ConfigManager
                 Label = "Harassment",
                 Texts =
                 [
-                    "Harassing other players",
-                    "Toxic behavior / insults",
-                    "Verbal abuse in chat",
-                    "Targeted harassment"
+                    "Harassing players in chat",
+                    "Abusive language and insults",
+                    "Targeted player harassment",
+                    "Repeatedly insulting players",
+                    "Toxic behavior in world chat",
+                    "Harassing other players"
                 ]
             }
         ];
