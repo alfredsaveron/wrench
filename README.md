@@ -23,7 +23,7 @@ A lightweight Windows tray tool for faster bot reporting in Growtopia.
 1. Launch `Wrench.exe`
 2. In Growtopia, open **Report this player** and click the `Reason:` input box.
 3. Press `F8`.
-4. Press `1`–`7` to type a report reason.
+4. Press `1`-`7` to type a report reason.
 
 <br clear="right" />
 
