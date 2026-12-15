@@ -117,7 +117,7 @@ public sealed class ConfigManager
                 Label = "Scam",
                 Texts =
                 [
-                    "Attempting to scam in trade",
+                    "Attempting to scam",
                     "Sharing fake phishing links",
                     "Trying to steal account info",
                     "Scamming players in this world",
