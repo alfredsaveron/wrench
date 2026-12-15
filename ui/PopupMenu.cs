@@ -132,6 +132,39 @@ public sealed class PopupMenuForm : Form
         base.OnShown(e);
         Activate();
         Focus();
+
+        int targetY = Location.Y;
+        int startY = targetY + 24;
+        Location = new Point(Location.X, startY);
+        Opacity = 0;
+
+        int step = 0;
+        const int totalSteps = 14;
+        var animTimer = new System.Windows.Forms.Timer { Interval = 16 };
+        animTimer.Tick += (_, _) =>
+        {
+            if (IsDisposed)
+            {
+                animTimer.Stop();
+                animTimer.Dispose();
+                return;
+            }
+
+            step++;
+            double t = (double)step / totalSteps;
+            double ease = 1.0 - Math.Pow(1.0 - t, 3);
+            Location = new Point(Location.X, (int)Math.Round(startY - 24 * ease));
+            Opacity = ease;
+
+            if (step >= totalSteps)
+            {
+                Location = new Point(Location.X, targetY);
+                Opacity = 1;
+                animTimer.Stop();
+                animTimer.Dispose();
+            }
+        };
+        animTimer.Start();
     }
 
     protected override void OnDeactivate(EventArgs e)
@@ -148,94 +181,135 @@ public sealed class PopupMenuForm : Form
         _pendingHotkey = _currentHotkey;
         _capturingKey = true;
 
-        const int cardW = 256;
-        const int cardH = 156;
-        int activeTab = 0;
+        int sheetW = Width;
+        const int sheetH = 156;
+        int targetY = Height - sheetH;
 
         _settingsPanel?.Dispose();
         _settingsPanel = new Panel
         {
             BackColor = Theme.Background,
-            Size = new Size((int)(cardW * 0.84), (int)(cardH * 0.84))
+            Cursor = Cursors.Default,
+            Size = new Size(sheetW, sheetH),
+            Location = new Point(0, Height)
         };
-        _settingsPanel.Location = new Point((Width - _settingsPanel.Width) / 2, (Height - _settingsPanel.Height) / 2);
+        Cursor = Cursors.Default;
+        typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(_settingsPanel, true);
+        ApplyRoundedRegion(_settingsPanel, Theme.CornerRadius);
 
-        var tabBar = new Panel
+        var handle = new Panel
         {
-            BackColor = ColorTranslator.FromHtml("#121214"),
-            Location = new Point(12, 10),
-            Size = new Size(cardW - 24, 32)
-        };
-        ApplyRoundedRegion(tabBar, 10);
-
-        var tab0 = new Label
-        {
-            Text = "Hotkey",
-            BackColor = Theme.Hover,
-            ForeColor = Theme.TextPrimary,
-            Font = _footerFont,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(4, 4),
-            Size = new Size(140, 24),
+            BackColor = Theme.Background,
+            Size = new Size(44, 14),
+            Location = new Point((sheetW - 44) / 2, 6),
             Cursor = Cursors.Hand
         };
-        ApplyRoundedRegion(tab0, 8);
-
-        var tab1 = new Label
+        handle.Paint += (_, pe) =>
         {
-            Text = "?",
-            BackColor = Color.Transparent,
-            ForeColor = Theme.TextMuted,
-            Font = _footerFont,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(148, 4),
-            Size = new Size(80, 24),
-            Cursor = Cursors.Hand
+            pe.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using var brush = new SolidBrush(Theme.TextMuted);
+            using var path = CreateRoundedPath(new Rectangle(4, 5, 36, 4), 2);
+            pe.Graphics.FillPath(brush, path);
         };
-        ApplyRoundedRegion(tab1, 8);
+
+        int handleDragStartScreenY = 0;
+        bool handleDragging = false;
+        handle.MouseDown += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                handleDragStartScreenY = Cursor.Position.Y;
+                handleDragging = true;
+            }
+        };
+        handle.MouseMove += (_, _) =>
+        {
+            if (handleDragging && _settingsPanel is not null)
+            {
+                int dy = Cursor.Position.Y - handleDragStartScreenY;
+                if (dy > 0)
+                {
+                    _settingsPanel.Top = Math.Min(Height, targetY + dy);
+                }
+            }
+        };
+        handle.MouseUp += (_, _) =>
+        {
+            if (!handleDragging || _settingsPanel is null)
+            {
+                return;
+            }
+            handleDragging = false;
+            int dy = Cursor.Position.Y - handleDragStartScreenY;
+            if (_settingsPanel.Top - targetY > 24 || Math.Abs(dy) <= 4)
+            {
+                ExitSettingsMode();
+            }
+            else
+            {
+                _settingsPanel.Top = targetY;
+            }
+        };
+
+        var title = new Panel
+        {
+            BackColor = Theme.Background,
+            Location = new Point(14, 24),
+            Size = new Size(100, 22)
+        };
+        title.Paint += (_, pe) =>
+        {
+            pe.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            using var brush = new SolidBrush(Theme.TextMuted);
+            pe.Graphics.DrawString("Hotkey", _labelFont, brush, 0, 0);
+        };
 
         _hotkeyBox = new Label
         {
             Text = _pendingHotkey,
-            BackColor = Theme.Hover,
+            BackColor = Theme.Background,
             ForeColor = Theme.TextPrimary,
             Font = _labelFont,
+            UseCompatibleTextRendering = true,
             TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(12, 54),
-            Size = new Size(cardW - 24, 38),
+            Location = new Point(14, 52),
+            Size = new Size(sheetW - 28, 38),
             Cursor = Cursors.Hand
         };
-        ApplyRoundedRegion(_hotkeyBox, 8);
+        bool hotkeyHovered = false;
+        _hotkeyBox.MouseEnter += (_, _) => { hotkeyHovered = true; _hotkeyBox.Invalidate(); };
+        _hotkeyBox.MouseLeave += (_, _) => { hotkeyHovered = false; _hotkeyBox.Invalidate(); };
+        _hotkeyBox.Paint += (_, pe) =>
+        {
+            pe.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            pe.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            using var brush = new SolidBrush(hotkeyHovered ? ColorTranslator.FromHtml("#303032") : Theme.Hover);
+            using var path = CreateRoundedPath(new Rectangle(0, 0, _hotkeyBox.Width - 1, _hotkeyBox.Height - 1), 8);
+            pe.Graphics.FillPath(brush, path);
+            using var textBrush = new SolidBrush(Theme.TextPrimary);
+            using var sf = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            pe.Graphics.DrawString(_hotkeyBox.Text, _labelFont, textBrush, _hotkeyBox.ClientRectangle, sf);
+        };
         _hotkeyBox.Click += (_, _) =>
         {
             _capturingKey = true;
             _hotkeyBox.Text = "Press a key...";
         };
 
-        var aboutLabel = new Label
-        {
-            Text = "Wrench · Offline\nTarget: Growtopia",
-            ForeColor = Theme.TextMuted,
-            Font = _footerFont,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(12, 54),
-            Size = new Size(cardW - 24, 48),
-            Visible = false
-        };
-
-        var saveBtn = new Button
+        var saveBtn = new Label
         {
             Text = "Save",
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Theme.Hover,
+            BackColor = Theme.Background,
             ForeColor = Theme.TextPrimary,
             Font = _footerFont,
-            Location = new Point(12, 106),
-            Size = new Size(112, 30),
+            Location = new Point(14, 104),
+            Size = new Size((sheetW - 36) / 2, 32),
             Cursor = Cursors.Hand
         };
-        saveBtn.FlatAppearance.BorderSize = 0;
-        ApplyRoundedRegion(saveBtn, 8);
+        bool saveHovered = false;
+        saveBtn.MouseEnter += (_, _) => { saveHovered = true; saveBtn.Invalidate(); };
+        saveBtn.MouseLeave += (_, _) => { saveHovered = false; saveBtn.Invalidate(); };
+        saveBtn.Paint += (_, pe) => DrawRoundedButton(pe.Graphics, saveBtn, ColorTranslator.FromHtml(saveHovered ? "#2997FF" : "#0A84FF"));
         saveBtn.Click += (_, _) =>
         {
             _currentHotkey = _pendingHotkey;
@@ -243,56 +317,28 @@ public sealed class PopupMenuForm : Form
             ExitSettingsMode();
         };
 
-        var cancelBtn = new Button
+        var cancelBtn = new Label
         {
             Text = "Cancel",
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Theme.BadgeBorder,
+            BackColor = Theme.Background,
             ForeColor = Theme.TextPrimary,
             Font = _footerFont,
-            Location = new Point(132, 106),
-            Size = new Size(112, 30),
+            Location = new Point(saveBtn.Right + 8, 104),
+            Size = new Size((sheetW - 36) / 2, 32),
             Cursor = Cursors.Hand
         };
-        cancelBtn.FlatAppearance.BorderSize = 0;
-        ApplyRoundedRegion(cancelBtn, 8);
+        bool cancelHovered = false;
+        cancelBtn.MouseEnter += (_, _) => { cancelHovered = true; cancelBtn.Invalidate(); };
+        cancelBtn.MouseLeave += (_, _) => { cancelHovered = false; cancelBtn.Invalidate(); };
+        cancelBtn.Paint += (_, pe) => DrawRoundedButton(pe.Graphics, cancelBtn, cancelHovered ? ColorTranslator.FromHtml("#363638") : Theme.BadgeBorder);
         cancelBtn.Click += (_, _) => ExitSettingsMode();
 
-        void SwitchTab(int index)
-        {
-            activeTab = index;
-            bool isHotkey = index == 0;
-            _capturingKey = isHotkey;
-
-            tab0.Text = isHotkey ? "Hotkey" : "Key";
-            tab0.Size = new Size(isHotkey ? 140 : 80, 24);
-            tab0.BackColor = isHotkey ? Theme.Hover : Color.Transparent;
-            tab0.ForeColor = isHotkey ? Theme.TextPrimary : Theme.TextMuted;
-            ApplyRoundedRegion(tab0, 8);
-
-            tab1.Text = isHotkey ? "?" : "About";
-            tab1.Location = new Point(tab0.Right + 4, 4);
-            tab1.Size = new Size(isHotkey ? 80 : 140, 24);
-            tab1.BackColor = !isHotkey ? Theme.Hover : Color.Transparent;
-            tab1.ForeColor = !isHotkey ? Theme.TextPrimary : Theme.TextMuted;
-            ApplyRoundedRegion(tab1, 8);
-
-            _hotkeyBox.Visible = isHotkey;
-            saveBtn.Visible = isHotkey;
-            aboutLabel.Visible = !isHotkey;
-        }
-
-        tab0.Click += (_, _) => SwitchTab(0);
-        tab1.Click += (_, _) => SwitchTab(1);
-
-        tabBar.Controls.AddRange([tab0, tab1]);
-        _settingsPanel.Controls.AddRange([tabBar, _hotkeyBox, aboutLabel, saveBtn, cancelBtn]);
+        _settingsPanel.Controls.AddRange([handle, title, _hotkeyBox, saveBtn, cancelBtn]);
         Controls.Add(_settingsPanel);
-        ApplyRoundedRegion(_settingsPanel, Theme.CornerRadius);
 
         int step = 0;
-        const int totalSteps = 8;
-        var animTimer = new System.Windows.Forms.Timer { Interval = 16 };
+        const int totalSteps = 14;
+        var animTimer = new System.Windows.Forms.Timer { Interval = 10 };
         animTimer.Tick += (_, _) =>
         {
             if (_settingsPanel is null || IsDisposed)
@@ -305,17 +351,11 @@ public sealed class PopupMenuForm : Form
             step++;
             double t = (double)step / totalSteps;
             double ease = 1.0 - Math.Pow(1.0 - t, 3);
-            double scale = 0.84 + 0.16 * ease;
-
-            int w = (int)Math.Round(cardW * scale);
-            int h = (int)Math.Round(cardH * scale);
-            _settingsPanel.Size = new Size(w, h);
-            _settingsPanel.Location = new Point((Width - w) / 2, (Height - h) / 2);
-            ApplyRoundedRegion(_settingsPanel, Theme.CornerRadius);
-            _settingsPanel.Invalidate();
+            _settingsPanel.Top = (int)Math.Round(Height - sheetH * ease);
 
             if (step >= totalSteps)
             {
+                _settingsPanel.Top = targetY;
                 animTimer.Stop();
                 animTimer.Dispose();
             }
@@ -324,6 +364,18 @@ public sealed class PopupMenuForm : Form
 
         Invalidate();
         Focus();
+    }
+
+    private void DrawRoundedButton(Graphics g, Control btn, Color bg)
+    {
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        using var brush = new SolidBrush(bg);
+        using var path = CreateRoundedPath(new Rectangle(0, 0, btn.Width - 1, btn.Height - 1), 8);
+        g.FillPath(brush, path);
+        using var textBrush = new SolidBrush(btn.ForeColor);
+        using var sf = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.DrawString(btn.Text, btn.Font, textBrush, btn.ClientRectangle, sf);
     }
 
     private static void ApplyRoundedRegion(Control control, int radius)
@@ -335,14 +387,46 @@ public sealed class PopupMenuForm : Form
     private void ExitSettingsMode()
     {
         _capturingKey = false;
-        if (_settingsPanel is not null)
+        if (_settingsPanel is null)
         {
-            Controls.Remove(_settingsPanel);
-            _settingsPanel.Dispose();
-            _settingsPanel = null;
+            return;
         }
-        BuildLayout();
-        Invalidate();
+
+        var panel = _settingsPanel;
+        int startY = panel.Top;
+        int dist = Height - startY;
+        int step = 0;
+        const int totalSteps = 8;
+
+        var animTimer = new System.Windows.Forms.Timer { Interval = 16 };
+        animTimer.Tick += (_, _) =>
+        {
+            if (IsDisposed)
+            {
+                animTimer.Stop();
+                animTimer.Dispose();
+                return;
+            }
+
+            step++;
+            double t = (double)step / totalSteps;
+            double ease = 1.0 - Math.Pow(1.0 - t, 3);
+            panel.Top = (int)Math.Round(startY + dist * ease);
+
+            if (step >= totalSteps)
+            {
+                animTimer.Stop();
+                animTimer.Dispose();
+                Controls.Remove(panel);
+                panel.Dispose();
+                if (ReferenceEquals(_settingsPanel, panel))
+                {
+                    _settingsPanel = null;
+                }
+                Invalidate();
+            }
+        };
+        animTimer.Start();
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -424,8 +508,17 @@ public sealed class PopupMenuForm : Form
     protected override void OnMouseClick(MouseEventArgs e)
     {
         base.OnMouseClick(e);
-        if (e.Button != MouseButtons.Left || _settingsPanel is not null)
+        if (e.Button != MouseButtons.Left)
         {
+            return;
+        }
+
+        if (_settingsPanel is not null)
+        {
+            if (!_settingsPanel.Bounds.Contains(e.Location))
+            {
+                ExitSettingsMode();
+            }
             return;
         }
 
@@ -490,7 +583,7 @@ public sealed class PopupMenuForm : Form
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
 
         for (int i = 0; i < _rows.Count; i++)
         {
@@ -551,7 +644,6 @@ public sealed class PopupMenuForm : Form
         using var badgePath = CreateRoundedPath(badgeRect, 6);
         g.FillPath(badgeBrush, badgePath);
 
-        using var badgeTextBrush = new SolidBrush(Theme.Background);
         using var mutedBrush = new SolidBrush(Theme.TextMuted);
         using var primaryBrush = new SolidBrush(Theme.TextPrimary);
         using var centerSf = new StringFormat(StringFormat.GenericTypographic)
