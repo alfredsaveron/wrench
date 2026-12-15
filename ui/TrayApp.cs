@@ -46,9 +46,14 @@ public sealed class TrayAppContext : ApplicationContext
 
         _lastForegroundHwnd = InputSimulator.CaptureForegroundWindow();
 
-        var popup = new PopupMenuForm(_configManager.Presets);
+        var popup = new PopupMenuForm(_configManager.Presets, _configManager.Config.Hotkey);
         popup.PresetSelected += OnPresetSelected;
-        popup.OpenConfigRequested += OpenConfigFile;
+        popup.HotkeyChanged += newHotkey =>
+        {
+            _configManager.Config.Hotkey = newHotkey;
+            _configManager.Save();
+            _hotkeyManager.Register(newHotkey);
+        };
         popup.ExitRequested += ExitApp;
         popup.FormClosed += (_, _) =>
         {

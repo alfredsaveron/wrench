@@ -19,13 +19,21 @@ public sealed class PopupMenuForm : Form
     private Rectangle _exitIconRect;
     private int _hoveredFooterIcon = -1;
 
+    private string _currentHotkey;
+    private string _pendingHotkey;
+    private Panel? _settingsPanel;
+    private Label? _hotkeyBox;
+    private bool _capturingKey;
+
     public event Action<PresetItem>? PresetSelected;
-    public event Action? OpenConfigRequested;
+    public event Action<string>? HotkeyChanged;
     public event Action? ExitRequested;
 
-    public PopupMenuForm(IReadOnlyList<PresetItem> presets)
+    public PopupMenuForm(IReadOnlyList<PresetItem> presets, string currentHotkey)
     {
         _presets = presets.Take(9).ToList();
+        _currentHotkey = currentHotkey;
+        _pendingHotkey = currentHotkey;
 
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
@@ -135,8 +143,236 @@ public sealed class PopupMenuForm : Form
         }
     }
 
+    private void EnterSettingsMode()
+    {
+        _pendingHotkey = _currentHotkey;
+        _capturingKey = true;
+
+        const int cardW = 256;
+        const int cardH = 156;
+        int activeTab = 0;
+
+        _settingsPanel?.Dispose();
+        _settingsPanel = new Panel
+        {
+            BackColor = Theme.Background,
+            Size = new Size((int)(cardW * 0.84), (int)(cardH * 0.84))
+        };
+        _settingsPanel.Location = new Point((Width - _settingsPanel.Width) / 2, (Height - _settingsPanel.Height) / 2);
+
+        var tabBar = new Panel
+        {
+            BackColor = ColorTranslator.FromHtml("#121214"),
+            Location = new Point(12, 10),
+            Size = new Size(cardW - 24, 32)
+        };
+        ApplyRoundedRegion(tabBar, 10);
+
+        var tab0 = new Label
+        {
+            Text = "Hotkey",
+            BackColor = Theme.Hover,
+            ForeColor = Theme.TextPrimary,
+            Font = _footerFont,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Location = new Point(4, 4),
+            Size = new Size(140, 24),
+            Cursor = Cursors.Hand
+        };
+        ApplyRoundedRegion(tab0, 8);
+
+        var tab1 = new Label
+        {
+            Text = "?",
+            BackColor = Color.Transparent,
+            ForeColor = Theme.TextMuted,
+            Font = _footerFont,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Location = new Point(148, 4),
+            Size = new Size(80, 24),
+            Cursor = Cursors.Hand
+        };
+        ApplyRoundedRegion(tab1, 8);
+
+        _hotkeyBox = new Label
+        {
+            Text = _pendingHotkey,
+            BackColor = Theme.Hover,
+            ForeColor = Theme.TextPrimary,
+            Font = _labelFont,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Location = new Point(12, 54),
+            Size = new Size(cardW - 24, 38),
+            Cursor = Cursors.Hand
+        };
+        ApplyRoundedRegion(_hotkeyBox, 8);
+        _hotkeyBox.Click += (_, _) =>
+        {
+            _capturingKey = true;
+            _hotkeyBox.Text = "Press a key...";
+        };
+
+        var aboutLabel = new Label
+        {
+            Text = "Wrench · Offline\nTarget: Growtopia",
+            ForeColor = Theme.TextMuted,
+            Font = _footerFont,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Location = new Point(12, 54),
+            Size = new Size(cardW - 24, 48),
+            Visible = false
+        };
+
+        var saveBtn = new Button
+        {
+            Text = "Save",
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Theme.Hover,
+            ForeColor = Theme.TextPrimary,
+            Font = _footerFont,
+            Location = new Point(12, 106),
+            Size = new Size(112, 30),
+            Cursor = Cursors.Hand
+        };
+        saveBtn.FlatAppearance.BorderSize = 0;
+        ApplyRoundedRegion(saveBtn, 8);
+        saveBtn.Click += (_, _) =>
+        {
+            _currentHotkey = _pendingHotkey;
+            HotkeyChanged?.Invoke(_currentHotkey);
+            ExitSettingsMode();
+        };
+
+        var cancelBtn = new Button
+        {
+            Text = "Cancel",
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Theme.BadgeBorder,
+            ForeColor = Theme.TextPrimary,
+            Font = _footerFont,
+            Location = new Point(132, 106),
+            Size = new Size(112, 30),
+            Cursor = Cursors.Hand
+        };
+        cancelBtn.FlatAppearance.BorderSize = 0;
+        ApplyRoundedRegion(cancelBtn, 8);
+        cancelBtn.Click += (_, _) => ExitSettingsMode();
+
+        void SwitchTab(int index)
+        {
+            activeTab = index;
+            bool isHotkey = index == 0;
+            _capturingKey = isHotkey;
+
+            tab0.Text = isHotkey ? "Hotkey" : "Key";
+            tab0.Size = new Size(isHotkey ? 140 : 80, 24);
+            tab0.BackColor = isHotkey ? Theme.Hover : Color.Transparent;
+            tab0.ForeColor = isHotkey ? Theme.TextPrimary : Theme.TextMuted;
+            ApplyRoundedRegion(tab0, 8);
+
+            tab1.Text = isHotkey ? "?" : "About";
+            tab1.Location = new Point(tab0.Right + 4, 4);
+            tab1.Size = new Size(isHotkey ? 80 : 140, 24);
+            tab1.BackColor = !isHotkey ? Theme.Hover : Color.Transparent;
+            tab1.ForeColor = !isHotkey ? Theme.TextPrimary : Theme.TextMuted;
+            ApplyRoundedRegion(tab1, 8);
+
+            _hotkeyBox.Visible = isHotkey;
+            saveBtn.Visible = isHotkey;
+            aboutLabel.Visible = !isHotkey;
+        }
+
+        tab0.Click += (_, _) => SwitchTab(0);
+        tab1.Click += (_, _) => SwitchTab(1);
+
+        tabBar.Controls.AddRange([tab0, tab1]);
+        _settingsPanel.Controls.AddRange([tabBar, _hotkeyBox, aboutLabel, saveBtn, cancelBtn]);
+        Controls.Add(_settingsPanel);
+        ApplyRoundedRegion(_settingsPanel, Theme.CornerRadius);
+
+        int step = 0;
+        const int totalSteps = 8;
+        var animTimer = new System.Windows.Forms.Timer { Interval = 16 };
+        animTimer.Tick += (_, _) =>
+        {
+            if (_settingsPanel is null || IsDisposed)
+            {
+                animTimer.Stop();
+                animTimer.Dispose();
+                return;
+            }
+
+            step++;
+            double t = (double)step / totalSteps;
+            double ease = 1.0 - Math.Pow(1.0 - t, 3);
+            double scale = 0.84 + 0.16 * ease;
+
+            int w = (int)Math.Round(cardW * scale);
+            int h = (int)Math.Round(cardH * scale);
+            _settingsPanel.Size = new Size(w, h);
+            _settingsPanel.Location = new Point((Width - w) / 2, (Height - h) / 2);
+            ApplyRoundedRegion(_settingsPanel, Theme.CornerRadius);
+            _settingsPanel.Invalidate();
+
+            if (step >= totalSteps)
+            {
+                animTimer.Stop();
+                animTimer.Dispose();
+            }
+        };
+        animTimer.Start();
+
+        Invalidate();
+        Focus();
+    }
+
+    private static void ApplyRoundedRegion(Control control, int radius)
+    {
+        using var path = CreateRoundedPath(new Rectangle(0, 0, control.Width, control.Height), radius);
+        control.Region = new Region(path);
+    }
+
+    private void ExitSettingsMode()
+    {
+        _capturingKey = false;
+        if (_settingsPanel is not null)
+        {
+            Controls.Remove(_settingsPanel);
+            _settingsPanel.Dispose();
+            _settingsPanel = null;
+        }
+        BuildLayout();
+        Invalidate();
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        if (_settingsPanel is not null)
+        {
+            if (e.KeyCode == Keys.Escape)
+            {
+                e.SuppressKeyPress = true;
+                ExitSettingsMode();
+                return;
+            }
+
+            if (_capturingKey && e.KeyCode is not (Keys.ControlKey or Keys.ShiftKey or Keys.Menu or Keys.LWin or Keys.RWin))
+            {
+                e.SuppressKeyPress = true;
+                var parts = new List<string>();
+                if (e.Control) parts.Add("Ctrl");
+                if (e.Alt) parts.Add("Alt");
+                if (e.Shift) parts.Add("Shift");
+                parts.Add(e.KeyCode.ToString());
+                _pendingHotkey = string.Join("+", parts);
+                if (_hotkeyBox is not null)
+                {
+                    _hotkeyBox.Text = _pendingHotkey;
+                }
+            }
+            return;
+        }
+
         if (e.KeyCode == Keys.Escape)
         {
             e.SuppressKeyPress = true;
@@ -168,6 +404,10 @@ public sealed class PopupMenuForm : Form
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        if (_settingsPanel is not null)
+        {
+            return;
+        }
         int footerHit = _settingsIconRect.Contains(e.Location) ? 0 : (_exitIconRect.Contains(e.Location) ? 1 : -1);
         int hit = footerHit >= 0 ? -1 : HitTest(e.Location);
         if (hit == _hoveredIndex && footerHit == _hoveredFooterIcon)
@@ -184,15 +424,14 @@ public sealed class PopupMenuForm : Form
     protected override void OnMouseClick(MouseEventArgs e)
     {
         base.OnMouseClick(e);
-        if (e.Button != MouseButtons.Left)
+        if (e.Button != MouseButtons.Left || _settingsPanel is not null)
         {
             return;
         }
 
         if (_settingsIconRect.Contains(e.Location))
         {
-            Close();
-            OpenConfigRequested?.Invoke();
+            EnterSettingsMode();
             return;
         }
 
@@ -259,6 +498,12 @@ public sealed class PopupMenuForm : Form
         }
 
         DrawFooterIcons(g);
+
+        if (_settingsPanel is not null)
+        {
+            using var dimBrush = new SolidBrush(Color.FromArgb(242, 10, 10, 12));
+            g.FillRectangle(dimBrush, ClientRectangle);
+        }
     }
 
     private void DrawRow(Graphics g, MenuRow row, bool isHovered)
@@ -459,6 +704,7 @@ public sealed class PopupMenuForm : Form
     {
         if (disposing)
         {
+            _settingsPanel?.Dispose();
             _labelFont.Dispose();
             _badgeFont.Dispose();
             _footerFont.Dispose();
