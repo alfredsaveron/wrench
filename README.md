@@ -34,4 +34,4 @@ A lightweight Windows tray tool for faster bot reporting in Growtopia.
 
 ### Credits
 
-- Icons by [Game-icons.net](https://game-icons.net/)
+Icons by [Game-icons.net](https://game-icons.net/)
