@@ -2,7 +2,7 @@
 
 ![Banner](assets/wrenchbanner.png)
 
-A lightweight Windows tray tool for faster bot reporting in Growtopia.
+A lightweight Growtopia tool for faster bot reporting.
 
 > [!WARNING]
 > Using third-party software alongside Growtopia may violate **Ubisoft's Terms of Service** and **Growtopia's game rules**. You are solely responsible for how you use this tool, so use it at your own risk.
