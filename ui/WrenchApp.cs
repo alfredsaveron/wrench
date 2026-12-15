@@ -16,6 +16,7 @@ public sealed class TrayAppContext : ApplicationContext
 
     private PopupMenuForm? _activePopup;
     private IntPtr _lastForegroundHwnd;
+    private DateTime _lastTypedUtc = DateTime.MinValue;
 
     public TrayAppContext()
     {
@@ -71,11 +72,17 @@ public sealed class TrayAppContext : ApplicationContext
 
     private async void OnPresetSelected(PresetItem preset)
     {
+        if ((DateTime.UtcNow - _lastTypedUtc).TotalSeconds < 25)
+        {
+            return;
+        }
+
         if (!InputSimulator.MatchesTargetProcess(_lastForegroundHwnd, "Growtopia"))
         {
             return;
         }
 
+        _lastTypedUtc = DateTime.UtcNow;
         await InputSimulator.TypeTextAsync(_lastForegroundHwnd, preset.GetRandomText(), 35);
     }
 
