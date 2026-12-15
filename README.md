@@ -10,7 +10,7 @@ A lightweight Windows tray tool for faster bot reporting in Growtopia.
 > [!IMPORTANT]
 > **Wrench** was built with one simple goal: helping game moderators out by making bot reports faster, it runs 100% offline, only types locked report reasons via standard Windows input **only when Growtopia is focused**, and never ever touches game memory, auto-clicks, or submits anything on its own.
 
-<img align="right" src="assets/menu.png" alt="Wrench Menu" width="280" />
+<img align="right" src="assets/menu.png" alt="Wrench Menu" width="260" />
 
 ### Features
 
@@ -27,5 +27,11 @@ A lightweight Windows tray tool for faster bot reporting in Growtopia.
 
 <br clear="right" />
 
+<img src="assets/demo.gif" alt="Demo" width="100%" />
+
 > [!NOTE]
 > **Wrench** doesn't ask for admin permissions, doesn't require any special settings, and doesn't have any kind of ads.
+
+### Credits
+
+- Icons by [Game-icons.net](https://game-icons.net/)
