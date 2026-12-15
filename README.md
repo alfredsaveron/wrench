@@ -12,13 +12,13 @@ A lightweight Windows tray tool for faster bot reporting in Growtopia.
 
 <img align="right" src="assets/menu.png" alt="Wrench Menu" width="280" />
 
-## Features
+### Features
 
 - **Low RAM usage:** Runs quietly in the background using almost no RAM.
 - **Global Hotkey (`F8`):** Pops up a small menu above the system tray (you can rebind it later).
 - **Growtopia Only:** Won't type anywhere else if Growtopia isn't the active window.
 
-## Usage
+### Usage
 
 1. Launch `Wrench.exe`
 2. In Growtopia, open **Report this player** and click the `Reason:` input box.
