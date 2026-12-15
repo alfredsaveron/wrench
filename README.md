@@ -24,7 +24,6 @@ A lightweight Windows tray tool for faster bot reporting in Growtopia.
 2. In Growtopia, open **Report this player** and click the `Reason:` input box.
 3. Press `F8`.
 4. Press `1`–`7` to type a report reason.
-5. Click the **Settings** icon to rebind the hotkey.
 
 <br clear="right" />
 
