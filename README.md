@@ -32,6 +32,10 @@ A lightweight Growtopia tool for faster bot reporting.
 > [!NOTE]
 > **Wrench** doesn't ask for admin permissions, doesn't require any special settings, and doesn't have any kind of ads.
 
+> [!IMPORTANT]
+> Growtopia is my childhood game, and I still play it from time to time. Seeing trade worlds flooded with spam bots gets annoying pretty quickly. It's no secret that Game Moderators are heavily outnumbered when it comes to managing such a large community (it is an MMO after all), so reporting is one way we can help.
+> I know automated typing may be a gray area under Ubisoft's ToS, but this tool is **strictly made for reporting bots**.
+
 ### Credits
 
 Icons by [Game-icons.net](https://game-icons.net/)
