@@ -9,9 +9,9 @@ public sealed class PopupMenuForm : Form
 {
     private readonly List<PresetItem> _presets;
     private readonly List<MenuRow> _rows = [];
-    private readonly Font _labelFont = Theme.CreateFont(9.5f);
-    private readonly Font _badgeFont = Theme.CreateFont(8.5f);
-    private readonly Font _footerFont = Theme.CreateFont(8.5f);
+    private readonly Font _labelFont = Theme.CreateFont(10.5f);
+    private readonly Font _badgeFont = Theme.CreateFont(9f);
+    private readonly Font _footerFont = Theme.CreateFont(9f);
 
     private int _hoveredIndex = -1;
     private Rectangle _settingsIconRect;
