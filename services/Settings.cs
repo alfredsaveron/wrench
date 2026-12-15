@@ -150,5 +150,5 @@ public sealed class ConfigManager
                     "Targeted harassment"
                 ]
             }
-        ]
+        ];
 }
