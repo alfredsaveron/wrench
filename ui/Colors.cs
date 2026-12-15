@@ -32,13 +32,13 @@ internal static class Theme
             ? new Font(OpenRundeFamily, size, style)
             : new Font("Segoe UI", size, style);
 
-    public static readonly Color Background = ColorTranslator.FromHtml("#062629");
-    public static readonly Color Hover = ColorTranslator.FromHtml("#1F3C3F");
-    public static readonly Color Border = ColorTranslator.FromHtml("#1E3538");
-    public static readonly Color TextPrimary = ColorTranslator.FromHtml("#FFFFFF");
-    public static readonly Color TextMuted = ColorTranslator.FromHtml("#A0C4C7");
-    public static readonly Color BadgeBackground = ColorTranslator.FromHtml("#153336");
-    public static readonly Color BadgeBorder = ColorTranslator.FromHtml("#135056");
+    public static readonly Color Background = ColorTranslator.FromHtml("#18181A");
+    public static readonly Color Hover = ColorTranslator.FromHtml("#262627");
+    public static readonly Color Border = ColorTranslator.FromHtml("#2A2A2C");
+    public static readonly Color TextPrimary = ColorTranslator.FromHtml("#F5F5F7");
+    public static readonly Color TextMuted = ColorTranslator.FromHtml("#86868B");
+    public static readonly Color BadgeBackground = ColorTranslator.FromHtml("#86868B");
+    public static readonly Color BadgeBorder = ColorTranslator.FromHtml("#2A2A2C");
 
     public const int PopupWidth = 300;
     public const int ItemHeight = 52;

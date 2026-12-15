@@ -2,6 +2,7 @@ using System.Drawing.Drawing2D;
 using System.Reflection;
 using Svg;
 using Wrench.Models;
+using Wrench.Native;
 
 namespace Wrench.UI;
 
@@ -85,9 +86,16 @@ public sealed class PopupMenuForm : Form
     private void ApplySize(int width, int height)
     {
         ClientSize = new Size(width, height);
-        using var path = CreateRoundedPath(new Rectangle(0, 0, Width, Height), Theme.CornerRadius);
-        Region = new Region(path);
         PositionAtBottomRight();
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        int cornerPref = 2;
+        User32.DwmSetWindowAttribute(Handle, 33, ref cornerPref, sizeof(int));
+        int borderColor = 0x002C2A2A;
+        User32.DwmSetWindowAttribute(Handle, 34, ref borderColor, sizeof(int));
     }
 
     private static GraphicsPath CreateRoundedPath(Rectangle rect, int radius)
@@ -251,10 +259,6 @@ public sealed class PopupMenuForm : Form
         }
 
         DrawFooterIcons(g);
-
-        using var borderPen = new Pen(Theme.Border, 1);
-        using var borderPath = CreateRoundedPath(new Rectangle(0, 0, Width - 1, Height - 1), Theme.CornerRadius);
-        g.DrawPath(borderPen, borderPath);
     }
 
     private void DrawRow(Graphics g, MenuRow row, bool isHovered)
@@ -302,6 +306,7 @@ public sealed class PopupMenuForm : Form
         using var badgePath = CreateRoundedPath(badgeRect, 6);
         g.FillPath(badgeBrush, badgePath);
 
+        using var badgeTextBrush = new SolidBrush(Theme.Background);
         using var mutedBrush = new SolidBrush(Theme.TextMuted);
         using var primaryBrush = new SolidBrush(Theme.TextPrimary);
         using var centerSf = new StringFormat(StringFormat.GenericTypographic)
@@ -317,7 +322,7 @@ public sealed class PopupMenuForm : Form
             FormatFlags = StringFormatFlags.NoWrap
         };
 
-        g.DrawString(row.KeyNumber!.Value.ToString(), _badgeFont, mutedBrush, badgeRect, centerSf);
+        g.DrawString(row.KeyNumber!.Value.ToString(), _badgeFont, primaryBrush, badgeRect, centerSf);
 
         var titleRect = new RectangleF(
             badgeRect.Right + 10,
